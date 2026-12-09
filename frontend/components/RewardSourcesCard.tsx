@@ -5,9 +5,9 @@ type SourceStatus = "Live" | "Onboarding" | "In development";
 // top-ups, not which of these funded a given one).
 const SOURCES: { label: string; status: SourceStatus }[] = [
   { label: "Horizen DAO - ZEN bootstrap", status: "Live" },
-  { label: "Horizen DAO - ZEN LP earnings", status: "Live" },
+  { label: "Horizen DAO - ZEN LP earnings", status: "Onboarding" },
   { label: "Protocol & app fee sharing", status: "Onboarding" },
-  { label: "zkVerify node emissions", status: "Live" },
+  { label: "zkVerify node emissions", status: "Onboarding" },
   { label: "Vela confidential compute", status: "In development" }
 ];
 
