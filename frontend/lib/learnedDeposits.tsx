@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { CONFIG } from "./config";
 
 // Deposit IDs learned from stake receipts, keyed by lowercased owner address.
 // These let the UI know about a just-created deposit immediately — before the
@@ -15,7 +16,13 @@ interface LearnedDepositsCtx {
 }
 
 const Ctx = createContext<LearnedDepositsCtx | null>(null);
-const STORAGE_KEY = "zenstaker:learnedDeposits";
+// Scoped to the chain and staker contract: deposit IDs are only meaningful
+// within one deployment, so IDs learned against another chain or staker
+// (e.g. switching CHAIN_ID / contract on the same origin) must not be reused.
+// A clean devnet (anvil) restart keeps the same chain id and contract address,
+// so it still shares this key; stale ids there are dropped by the on-chain
+// owner check in useDeposits.
+const STORAGE_KEY = `zenstaker:learnedDeposits:${CONFIG.chainId}:${(CONFIG.contractStaker ?? "").toLowerCase()}`;
 
 function loadInitial(): LearnedMap {
   if (typeof window === "undefined") return {};
