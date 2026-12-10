@@ -96,14 +96,28 @@ export function useDeposits(address: string | null): DepositsState {
       ).map((s) => BigInt(s));
 
       const { staker } = getReadContracts();
+      // Drops any id whose live on-chain owner isn't the connected address: a
+      // stale learned id (e.g. from before a devnet restart) can point at
+      // another account's deposit, or at one that doesn't exist (owner 0x0).
+      // Deposits can't be transferred, so a genuinely owned id always passes.
+      // Filtering here (not just at the end) keeps foreign balances out of
+      // knownTotal, so the chain-total cross-check below still fires.
+      const owner = address.toLowerCase();
       const fetchDetail = async (idList: bigint[]): Promise<DepositDetail[]> => {
-        const [balances, , earningPowers, unclaimedRewards] = await staker.getDepositsInfo(idList);
-        return idList.map((id, i) => ({
-          depositId: id,
-          balance: balances[i] as bigint,
-          earningPower: earningPowers[i] as bigint,
-          unclaimedRewards: unclaimedRewards[i] as bigint,
-        }));
+        const [balances, owners, earningPowers, unclaimedRewards] =
+          await staker.getDepositsInfo(idList);
+        return idList.flatMap((id, i) =>
+          (owners[i] as string).toLowerCase() === owner
+            ? [
+                {
+                  depositId: id,
+                  balance: balances[i] as bigint,
+                  earningPower: earningPowers[i] as bigint,
+                  unclaimedRewards: unclaimedRewards[i] as bigint,
+                },
+              ]
+            : []
+        );
       };
 
       let detail = ids.length > 0 ? await fetchDetail(ids) : [];
